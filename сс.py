@@ -2,16 +2,61 @@ import base64
 import io
 import threading
 from socket import socket, AF_INET, SOCK_STREAM
-import os
 
 from customtkinter import *
 from tkinter import filedialog
 from PIL import Image
 
+class RegisterWindow(CTk):
+    def __init__(self):
+        super().__init__()
+        self.user_name=None
+        self.title("Приєднатися до сервера!")
+        self.geometry("300x300")
+
+        v=CTkLabel(
+            self,text="Вхід в LogiTalk",font=("Arial",20)
+        )
+        v.pack(pady=40)
+
+        self.name_entry=CTkEntry(self,placeholder_text="Введіть ім'я")
+        self.name_entry.pack()
+
+        self.host_entry=CTkEntry(
+            self,placeholder_text="Введіть хост сервера"
+        )
+        self.host_entry.pack(pady=5)
+
+        self.port_entry = CTkEntry(
+            self, placeholder_text="Введіть порт сервера"
+        )
+        self.port_entry.pack()
+
+        self.submit=CTkButton(
+            self,text="Приєднатися",command=self.start_chat
+        )
+        self.submit.pack(pady=5)
+
+    def start_chat(self):
+        self.username=self.name_entry.get().strip()
+        try:
+            self.sock=socket(AF_INET, SOCK_STREAM)
+            self.sock.connect((self.host_entry.get().strip(), int(self.port_entry.get().strip())))
+            hello = f"TEXT@{self.username}@[SYSTEM] {self.username} приєднався(лась) до чату!\n"
+            self.sock.send(hello.encode('utf-8'))
+            self.destroy()
+
+            win=MainWindow(self.sock,self.user_name)
+            win.mainloop()
+        except Exception as e:
+            print(f"Не вдалося підключитися до сервера: {e}")
+
 
 class MainWindow(CTk):
-   def __init__(self):
+   def __init__(self,sock,username):
        super().__init__()
+       self.sock=sock
+       self.username=username
 
        self.geometry('400x300')
        self.title("Chat Client")
@@ -215,5 +260,5 @@ class MainWindow(CTk):
 
 
 if __name__ == "__main__":
-   win = MainWindow()
-   win.mainloop()
+    RegisterWindow().mainloop()
+
